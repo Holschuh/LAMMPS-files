@@ -1,0 +1,30 @@
+# NVE check of fix wall/lj93/grid against fix wall/lj93; needs map.dat from make_test_map.py
+# lmp -in in.film -var grid 1   (grid 0: homogeneous fix wall/lj93)
+units lj
+atom_style atomic
+boundary p p f
+lattice fcc 0.7
+region box block 0 40 0 32 -0.5 14 units box
+create_box 1 box
+region liq block 0 40 0 32 1.0 9.0 units box
+create_atoms 1 region liq
+mass 1 1.0
+pair_style lj/cut 2.5
+pair_coeff 1 1 1.0 1.0
+neighbor 0.3 bin
+if "${grid} == 1" then "fix W all wall/lj93/grid 0.0 1.0 1.0 2.5 map.dat map linear 1.0 0.8 mode attract" &
+else "fix W all wall/lj93 zlo 0.0 1.0 1.0 2.5"
+fix_modify W energy yes
+fix top all wall/reflect zhi EDGE
+velocity all create 0.8 4928459 loop geom
+minimize 1e-4 1e-6 200 2000
+timestep 0.002
+fix lgv all langevin 0.8 0.8 0.5 12345
+fix nve all nve
+run 3000
+unfix lgv
+reset_timestep 0
+thermo 2000
+thermo_style custom step temp pe etotal f_W
+thermo_modify format float %20.12g
+run 10000
